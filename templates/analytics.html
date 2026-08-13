@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<link rel="stylesheet" href="/static/css/chart-1.css">
+
+<h2 class="mb-4"><a class="btn btn-primary" href="javascript:history.back()" role="button"> Back</a> Link Popularity: <span class="text-primary">{{ shortid }}</span></h2>
+
+<div id="bsb-chart-1"></div>
+
+<script src="/static/js/apexcharts.js"></script>
+<script>
+    const rawData = {{ raw_data | tojson | safe }};
+    let chartData = [];
+
+    if (rawData && rawData.length > 0) {
+        const clicksDict = {};
+        rawData.forEach(item => {
+            clicksDict[item.date] = item.count;
+        });
+
+        const formatDate = (dateObj) => {
+            const year = dateObj.getFullYear();
+            const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const day = String(dateObj.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        };
+
+        let startDate = new Date(rawData[0].date);
+        let endDate = new Date(rawData[rawData.length - 1].date);
+        
+        let runningTotal = 0;
+        let currentDate = new Date(startDate);
+
+        while (currentDate <= endDate) {
+            let dateString = formatDate(currentDate);
+            
+            let dayClicks = clicksDict[dateString] || 0;
+            runningTotal += dayClicks;
+            
+            chartData.push({
+                x: dateString,
+                y: runningTotal
+            });
+            
+            currentDate.setDate(currentDate.getDate() + 1);
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        const options = {
+            series: [{
+                name: "Total Clicks",
+                data: chartData
+            }],
+            chart: {
+                type: "area",
+                height: 350,
+                toolbar: {
+                    show: true,
+                    tools: {
+                        download: false,
+                        selection: false,
+                        zoom: true,      
+                        zoomin: true,
+                        zoomout: true,
+                        pan: true,
+                        reset: true
+                    }
+                }
+            },
+            xaxis: {
+                type: "datetime", 
+                labels: {
+                    style: { colors: "#a1aab2" }
+                }
+            },
+            yaxis: {
+                min: 0, 
+                forceNiceScale: true,
+                labels: {
+                    style: { colors: "#a1aab2" },
+                    formatter: function(val) {
+                        return val % 1 === 0 ? val : '';
+                    }
+                }
+            },
+            dataLabels: { enabled: false },
+            grid: { borderColor: "transparent" },
+            colors: ["var(--bs-primary)"],
+            markers: { size: 0 },
+            fill: {
+                type: "gradient",
+                gradient: {
+                    shadeIntensity: 1,
+                    inverseColors: false,
+                    opacityFrom: 0.12,
+                    opacityTo: 0,
+                    stops: [0, 90, 100]
+                }
+            },
+            tooltip: {
+                x: { format: "dd MMM yyyy" }
+            }
+        };
+
+        const chart = new ApexCharts(document.querySelector("#bsb-chart-1"), options);
+        chart.render();
+    });
+</script>
+{% endblock %}

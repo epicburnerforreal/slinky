@@ -1,0 +1,1 @@
+"C:\Program Files\Google\Chrome\Application\chrome.exe" --host-resolver-rules="MAP slin.ky 127.0.0.1:5000" --user-data-dir="%temp%\chrome_dev"
